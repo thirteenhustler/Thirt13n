@@ -5,7 +5,7 @@ const FEATURES = [
   ["Mint in one signature", "Mint account, full supply to your wallet, Metaplex metadata and optional revokes — packed into a single transaction you approve once."],
   ["Authorities, your call", "Keep, transfer or burn the mint, freeze and metadata authorities. At launch or months later, from the Manage page."],
   ["Supply controls", "Mint extra supply while you hold the mint authority, burn tokens from your wallet, freeze or thaw a holder account."],
-  ["Real liquidity", "Open a token/SOL pool on Meteora DAMM v2 — no protocol creation fee. Add, remove, claim fees, or lock forever."],
+  ["Real liquidity", "Open a token/SOL pool on Raydium CPMM. Add or remove liquidity, burn LP to lock it, or sell your whole bag to SOL in one click."],
   ["Exact costs up front", "Every transaction is simulated first: you see the precise SOL that will leave your wallet before your wallet even opens."],
   ["No middleman", "No deposit address, no service fee, no custody. Your wallet signs, the chain executes, nothing in between."],
 ];
@@ -58,7 +58,7 @@ export default function Home() {
             ["Connect", "Phantom, Solflare, Backpack or any Wallet-Standard wallet."],
             ["Describe", "Name, ticker, decimals, supply, logo, socials. Metadata goes to IPFS."],
             ["Mint", "Review the exact cost, sign once. Supply lands in your wallet."],
-            ["Pool", "Pair with SOL on Meteora, set the swap fee, optionally lock."],
+            ["Pool", "Pair with SOL on Raydium, pick the fee tier, optionally burn LP."],
           ].map(([t, d], i) => (
             <div key={t}>
               <span className="n">{String(i + 1).padStart(2, "0")}</span>
@@ -83,10 +83,10 @@ export default function Home() {
             </thead>
             <tbody>
               <tr><td>Create token (+metadata, +revokes)</td><td className="n">≈ 0.0186 SOL</td><td>Mint rent 0.00146 · your token account 0.00204 · metadata account rent 0.0051 + Metaplex protocol fee 0.01 · tx fee</td></tr>
-              <tr><td>Create pool (Meteora DAMM v2)</td><td className="n">≈ 0.0247 SOL</td><td>Pool, vaults and position accounts rent — no protocol creation fee (+ the SOL you deposit)</td></tr>
+              <tr><td>Create pool (Raydium CPMM)</td><td className="n">≈ 0.192 SOL</td><td>0.15 SOL Raydium create-pool fee + ≈0.042 SOL account rent (+ the SOL you deposit)</td></tr>
               <tr><td>Revoke / transfer an authority</td><td className="n">0.000005 SOL</td><td>Network fee only</td></tr>
               <tr><td>Mint more · burn · freeze · update metadata</td><td className="n">0.000005 SOL</td><td>Network fee (+0.00204 if the recipient has no token account yet)</td></tr>
-              <tr><td>Add / remove liquidity · claim fees · lock</td><td className="n">0.000005 SOL</td><td>Network fee. Closing a position refunds its rent</td></tr>
+              <tr><td>Add / remove liquidity · burn LP · swap / sell all</td><td className="n">0.000005 SOL</td><td>Network fee (+ the 0.25%–4% pool swap fee on swaps)</td></tr>
             </tbody>
           </table>
         </div>

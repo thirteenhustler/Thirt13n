@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="wrap main">{children}</main>
           <footer className="ftr wrap">
             <span>THIRT13N · personal tool · no service fee · open source</span>
-            <span className="muted">Programs: SPL Token · Metaplex Token Metadata · Meteora DAMM v2</span>
+            <span className="muted">Programs: SPL Token · Metaplex Token Metadata · Raydium CPMM</span>
           </footer>
         </Providers>
       </body>

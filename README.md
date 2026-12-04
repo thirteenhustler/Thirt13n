@@ -1,0 +1,87 @@
+# THIRT13N — personal Solana token launcher
+
+Launch SPL tokens with Metaplex metadata, manage every authority afterwards, and run Raydium CPMM liquidity — from your own wallet, with **no service fee**. Every transaction is simulated first and the exact SOL leaving your wallet is shown before the wallet opens; nothing is signed silently, no hidden transfers, no deposit address.
+
+Stack: Next.js 15 (App Router) · @solana/web3.js · @solana/spl-token · Metaplex Token Metadata (umi) · Raydium SDK v2 (CPMM) · Solana wallet-adapter (Phantom, Solflare, Backpack + any Wallet-Standard wallet).
+
+## Features
+
+| Page | What it does |
+|---|---|
+| **Home** | Live network stats (SOL/USD, TPS, slot, epoch, tokens launched from this browser), features, real cost table |
+| **Launch** | Name, symbol, decimals (0–9), total supply, logo, description, website/X/Telegram/Discord → metadata JSON on IPFS (Pinata) **or** paste an existing metadata URI. Options: revoke mint, revoke freeze, immutable metadata. One transaction: create mint → mint full supply to your wallet → Metaplex metadata → optional revokes |
+| **Manage** | Any token where your wallet is authority: mint more (to you or another wallet), burn, transfer/revoke mint authority, transfer/revoke freeze authority, freeze/thaw a holder, edit name/symbol/URI, transfer update authority, make metadata immutable |
+| **Liquidity** | Raydium CPMM: create token/SOL pool (pick fee tier), see LP positions (your share of SOL/token, pool share, price), add liquidity, remove 25/50/75 % or **Remove all**, **Burn LP** (lock forever), **Sell all** (whole wallet balance → SOL with slippage setting, quote + price impact shown) |
+
+Irreversible actions (revokes, immutable, burn, burn LP, sells with price impact > 15 %) require an explicit "I understand" checkbox in the signing dialog.
+
+Not included on purpose: volume bots, multi-wallet trading, automatic selling, copying other tokens' identity.
+
+## Real cost per action (mainnet, measured)
+
+Measured on a validator running the exact devnet builds of the programs (same code as mainnet). Base fee = 0.000005 SOL per signature.
+
+| Action | SOL | Breakdown |
+|---|---|---|
+| Create token (metadata, revokes included) | **0.01862648** | mint rent 0.00146160 · your token account 0.00203928 · metadata account rent 0.00511560 + Metaplex protocol fee 0.01 · 2 signatures 0.00001 |
+| Create Raydium CPMM pool | **0.19216172** + deposit | 0.15 Raydium create-pool fee (non-refundable, read live from the fee-tier config) + ≈0.0422 rent (pool, vaults, LP mint, observation, LP account) |
+| Revoke / transfer an authority, update metadata, make immutable | 0.000005 | network fee |
+| Mint more / burn / freeze / thaw | 0.000005 | + 0.00203928 if the recipient has no token account yet |
+| Add / remove liquidity, burn LP, swap / sell all | 0.000005 | + pool swap fee (0.25 %–4 %) on swaps; temporary WSOL account rent is refunded in the same tx |
+
+Add a priority fee when mainnet is congested (`NEXT_PUBLIC_PRIORITY_MICROLAMPORTS`). The signing dialog always shows the live simulated amount, so these figures self-update if rent changes (SIMD-0437 rent reduction).
+
+**Why Raydium CPMM:** no OpenBook market needed (AMM v4 costs ≈0.30 SOL), LP is a plain SPL token you can burn. For reference Meteora DAMM v2 would cost ≈0.025 SOL (no protocol fee) — the first prototype was built and tested on it before switching to Raydium on request.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local        # defaults to devnet
+npm run dev                       # http://localhost:3000
+```
+
+Get devnet SOL at https://faucet.solana.com (the RPC airdrop is closed on devnet).
+
+### Tests
+
+```bash
+# Library end-to-end (every flow, real transactions). Needs a funded keypair (~4 SOL peak, most refunded).
+RPC=https://api.devnet.solana.com KEYPAIR=/path/to/devnet-keypair.json npm run e2e
+
+# Offline: local validator with the devnet programs cloned (Metaplex, Raydium CPMM devnet + fee configs)
+bash scripts/localnet.sh          # needs Solana CLI (agave)
+RPC=http://127.0.0.1:8899 KEYPAIR=... npm run e2e
+
+# UI end-to-end with the dev burner wallet (localnet):
+# .env.local: NEXT_PUBLIC_SOLANA_NETWORK=localnet, NEXT_PUBLIC_ENABLE_BURNER=1
+npm run build && npm start &
+node scripts/ui-e2e.mjs           # screenshots in test-results/screens
+```
+
+## Deploy on Vercel
+
+1. vercel.com → **Add New… → Project** → import `thirteenhustler/Thirt13n` (framework auto-detected: Next.js; no build settings to change).
+2. **Settings → Environment Variables**: set the variables from `.env.example` (at least `NEXT_PUBLIC_SOLANA_NETWORK`; `PINATA_JWT` for uploads; `NEXT_PUBLIC_RPC_URL` for a reliable RPC).
+3. Deploy. `NEXT_PUBLIC_*` variables are baked at build time → **redeploy after changing them**.
+
+Tip: keep a *Preview* deployment on devnet and the *Production* one on mainnet by giving the two environments different values.
+
+## Switch to mainnet
+
+```
+NEXT_PUBLIC_SOLANA_NETWORK=mainnet-beta
+NEXT_PUBLIC_RPC_URL=https://mainnet.helius-rpc.com/?api-key=YOUR_KEY   # Helius free tier recommended
+NEXT_PUBLIC_PRIORITY_MICROLAMPORTS=100000                               # optional
+PINATA_JWT=...
+```
+
+Raydium switches automatically to the mainnet CPMM program (`CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C`) and its mainnet fee tiers. The header badge turns amber "MAINNET". The burner test wallet is always disabled on mainnet. Do a small test launch first.
+
+## Limits
+
+- Token-2022 mints are listed read-only (creation uses the classic SPL Token program).
+- "Sell all" routes through Raydium **CPMM** token/SOL pools only (not AMM v4, CLMM or pump.fun curves).
+- LP positions are discovered for tokens held by the wallet + pools created from this browser.
+- New CPMM pools open for trading ~1 s after creation.
+- "Tokens launched" counter and launch list are stored in the browser (localStorage).

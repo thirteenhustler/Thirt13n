@@ -8,6 +8,7 @@ export const runtime = "nodejs";
 
 const JWT = process.env.PINATA_JWT || "";
 const GATEWAY = (process.env.PINATA_GATEWAY || "https://gateway.pinata.cloud").replace(/\/$/, "");
+const API = (process.env.PINATA_API_URL || "https://api.pinata.cloud").replace(/\/$/, "");
 const MAX_IMG = 2 * 1024 * 1024;
 
 export async function GET() {
@@ -15,7 +16,7 @@ export async function GET() {
 }
 
 async function pin(body: FormData | string, json: boolean): Promise<string> {
-  const r = await fetch(`https://api.pinata.cloud/pinning/${json ? "pinJSONToIPFS" : "pinFileToIPFS"}`, {
+  const r = await fetch(`${API}/pinning/${json ? "pinJSONToIPFS" : "pinFileToIPFS"}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${JWT}`, ...(json ? { "Content-Type": "application/json" } : {}) },
     body,

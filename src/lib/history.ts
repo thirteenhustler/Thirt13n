@@ -14,3 +14,16 @@ export function saveLaunch(l: Launch) {
   all.unshift(l);
   localStorage.setItem(KEY(), JSON.stringify(all.slice(0, 200)));
 }
+
+const PKEY = () => `t13-pools-${NETWORK}`;
+export function loadPools(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(PKEY()) || "[]");
+  } catch {
+    return [];
+  }
+}
+export function savePool(id: string) {
+  const all = [id, ...loadPools().filter((x) => x !== id)];
+  localStorage.setItem(PKEY(), JSON.stringify(all.slice(0, 200)));
+}

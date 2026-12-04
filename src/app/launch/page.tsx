@@ -82,7 +82,7 @@ export default function LaunchPage() {
     const p = { ...params, uri };
     const acts = [
       `Create the mint for ${p.name} (${p.symbol}) with ${p.decimals} decimals`,
-      `Mint ${p.supply} ${p.symbol} to your wallet`,
+      `Mint ${Number(p.supply.replace(/,/g, "")).toLocaleString("en-US")} ${p.symbol} to your wallet`,
       `Write on-chain metadata (Metaplex)${uri ? "" : " without a metadata URI"}`,
       p.revokeMint ? "Revoke the mint authority — supply fixed forever" : "Keep the mint authority (you can mint more later)",
       p.revokeFreeze ? "Revoke the freeze authority" : "Keep the freeze authority",
@@ -101,7 +101,7 @@ export default function LaunchPage() {
         return { tx: r.tx, signers: [r.mint] };
       },
       onDone: (sig) => {
-        saveLaunch({ mint: mintAddr, name: p.name, symbol: p.symbol, logo: logoUrl ? undefined : undefined, sig, at: Date.now() });
+        saveLaunch({ mint: mintAddr, name: p.name, symbol: p.symbol, sig, at: Date.now() });
         setDone({ mint: mintAddr, sig });
       },
     });

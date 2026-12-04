@@ -1,0 +1,52 @@
+{
+  "base": "http://localhost:3000",
+  "date": "2026-12-04T06:05:22.963Z",
+  "mint": "3o5u9VU3Nu4Gx3mqxsNj4rXnvsywWzSk7HS9gMUiAGCm",
+  "steps": [
+    {
+      "step": "launch token GPIG",
+      "sig": "3kNiCFHP2njCcUbccu8yPyG7vngGmDRmsef5MaG44QU2Vg3UB5fp88aBe5rTniydZnu83DiBr2Uxvk5WjVNHcRJw",
+      "cost": "0.01862648 SOL"
+    },
+    {
+      "step": "mint +1000",
+      "sig": "38PGP2fnjLiRkHcACjaJBFwJ8y87dZTVpCYTtHR5aTGMuyvGBc67q5J67xXZMbeGijgW4UTgK5jcKXNkAGHBbNbu",
+      "cost": "0.000005 SOL"
+    },
+    {
+      "step": "burn 500",
+      "sig": "SGdgsmRpjG7RyjYXGZKzrUmbN3zaJLWF2dtEHJ9WFHy2jv4gXgLvYP5yiXxnEt1cLeTrH777z1JgtTVCQi9Qx6j",
+      "cost": "0.000005 SOL"
+    },
+    {
+      "step": "revoke freeze authority",
+      "sig": "5qB7MxqaRBznjxkoNm7HP1qABpzmQLyMPZVaJehqTf2QzTqLAMVguBtBdfMboNNU2YeZA6uHNdoY4zeE3x6tcKzB",
+      "cost": "0.000005 SOL"
+    },
+    {
+      "step": "create Raydium CPMM pool",
+      "sig": "3BpzDRYKN9PUtC1MzF5pQreJ1RVbnSkbj9SXUCgrYQzU662SigfCq19cq3nxB7PqbitoFqMtWLRLD5idfXBhV9Kn",
+      "cost": "3.19216172 SOL"
+    },
+    {
+      "step": "add liquidity 0.5 SOL",
+      "sig": "2w1EVAXAMZ3xBEyUzN7q6zr9HjSWDe8uwtZk6epZMkEjhUNkmiGEXspcESkzrk4mnmhN5sEGRrws2Yz5yZ7uT6Ko",
+      "cost": "0.495005 SOL"
+    },
+    {
+      "step": "remove 50% liquidity",
+      "sig": "LQNebtX5iXZxWaFEhoFzZxvDLMrpoxNNYR1hwEefqvDoWqTfH49PWacTYVh2xw52B9dksomevjAddswvXa23RtU",
+      "cost": "1.747494999 SOL"
+    },
+    {
+      "step": "SELL ALL GPIG -> SOL",
+      "sig": "YW3DnS1CNHtqdotbzE5Yg5m9CV8bRGudEt7rBSgz67nid2BcV3pKCoA9fxPXyJNnvE3yqymqHLtiVucWsrLSN76",
+      "cost": "1.237632467 SOL"
+    },
+    {
+      "step": "remove ALL liquidity",
+      "sig": "2P9ucwGi8EuRB9tFG8ouQGXqH416dFvmFHLJQYCA47o6GPkjiLTVWSQYjk6QRCocJrAdLq1rE7cNNmb1aBWSdWos",
+      "cost": "0.509857533 SOL"
+    }
+  ]
+}
