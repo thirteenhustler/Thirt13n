@@ -27,6 +27,9 @@ import { IS_MAINNET } from "./config";
 import { buildTx, finalizeTx } from "./tx";
 import { toRaw, fromRaw } from "./token";
 
+/** Measured pool-creation overhead (rent + network fee) on top of the 0.15 SOL Raydium protocol fee. */
+export const CPMM_CREATE_OVERHEAD_LAMPORTS = 42_161_720;
+
 export const CPMM_PROGRAM: PublicKey = IS_MAINNET ? CREATE_CPMM_POOL_PROGRAM : DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM;
 export const CPMM_FEE_ACC: PublicKey = IS_MAINNET ? CREATE_CPMM_POOL_FEE_ACC : DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_FEE_ACC;
 const MAX_CONFIGS = 16;

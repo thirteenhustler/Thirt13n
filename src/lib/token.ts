@@ -99,9 +99,18 @@ export async function buildCreateToken(
   payer: PublicKey,
   p: CreateTokenParams,
 ): Promise<{ tx: Transaction; mint: Keypair; ata: PublicKey }> {
+  return buildCreateTokenWithMint(connection, payer, p, Keypair.generate());
+}
+
+/** Same as buildCreateToken, but reuses a mint keypair (needed so simulate + send use the same address). */
+export async function buildCreateTokenWithMint(
+  connection: Connection,
+  payer: PublicKey,
+  p: CreateTokenParams,
+  mint: Keypair,
+): Promise<{ tx: Transaction; mint: Keypair; ata: PublicKey }> {
   const err = validateCreate(p);
   if (err) throw new Error(err);
-  const mint = Keypair.generate();
   const rent = await connection.getMinimumBalanceForRentExemption(MINT_SIZE);
   const ata = getAssociatedTokenAddressSync(mint.publicKey, payer);
   const raw = toRaw(p.supply, p.decimals);

@@ -1,52 +1,73 @@
 {
   "base": "http://localhost:3000",
-  "date": "2026-12-04T06:05:22.963Z",
-  "mint": "3o5u9VU3Nu4Gx3mqxsNj4rXnvsywWzSk7HS9gMUiAGCm",
+  "date": "2026-12-04T06:29:39.725Z",
+  "mint": "FVtsAh6WTihrrFkBdVE9Cod4gKBAFbrTtEFwzuKCajCr",
+  "pool": "72ethSEkceL4sh1gc1ESFQjCCiNeXrbZSfBuDjeNnTsg",
   "steps": [
     {
-      "step": "launch token GPIG",
-      "sig": "3kNiCFHP2njCcUbccu8yPyG7vngGmDRmsef5MaG44QU2Vg3UB5fp88aBe5rTniydZnu83DiBr2Uxvk5WjVNHcRJw",
-      "cost": "0.01862648 SOL"
+      "step": "launch GPIG + Raydium pool (2 signatures)",
+      "sig": "Create GPIG: 76GsWZcnS7SRJvTPw8uMYkbLtt1gPNFmijowrqaFkJsaPDHUohzQS3pkKaDCjFfojeMJm7j4UuFYccVJnNVfm2F | Create Raydium pool: 397k9mkda1FDRSGZtzbunBgpgzdiQWG7oWmr5x9NUQnrsFfTDh26mgmpFNRpv2G4RbbxLsmMBRJgjh5q4PDxyWwG",
+      "cost": "3.2107882 SOL",
+      "sigs": [
+        "Create GPIG: 76GsWZcnS7SRJvTPw8uMYkbLtt1gPNFmijowrqaFkJsaPDHUohzQS3pkKaDCjFfojeMJm7j4UuFYccVJnNVfm2F",
+        "Create Raydium pool: 397k9mkda1FDRSGZtzbunBgpgzdiQWG7oWmr5x9NUQnrsFfTDh26mgmpFNRpv2G4RbbxLsmMBRJgjh5q4PDxyWwG"
+      ]
     },
     {
       "step": "mint +1000",
-      "sig": "38PGP2fnjLiRkHcACjaJBFwJ8y87dZTVpCYTtHR5aTGMuyvGBc67q5J67xXZMbeGijgW4UTgK5jcKXNkAGHBbNbu",
-      "cost": "0.000005 SOL"
+      "sig": "4TjbXDC5WRZmhetVZZT9hmRDvS59wbmUXgeyWhDNfay6WBSjBkD8jZo2UnLeaKZ6JYtUq97RDaU4688boyfPQfqS",
+      "cost": "0.000005 SOL",
+      "sigs": [
+        "4TjbXDC5WRZmhetVZZT9hmRDvS59wbmUXgeyWhDNfay6WBSjBkD8jZo2UnLeaKZ6JYtUq97RDaU4688boyfPQfqS"
+      ]
     },
     {
       "step": "burn 500",
-      "sig": "SGdgsmRpjG7RyjYXGZKzrUmbN3zaJLWF2dtEHJ9WFHy2jv4gXgLvYP5yiXxnEt1cLeTrH777z1JgtTVCQi9Qx6j",
-      "cost": "0.000005 SOL"
+      "sig": "4otzmdSs6Po4W6D4eErNDTKEBP2NnAYGEXkuPTiJKT6iAxHHyotcnfzbTZi5sjSSogGUwNouzumGv3R8qq2nN58o",
+      "cost": "0.000005 SOL",
+      "sigs": [
+        "4otzmdSs6Po4W6D4eErNDTKEBP2NnAYGEXkuPTiJKT6iAxHHyotcnfzbTZi5sjSSogGUwNouzumGv3R8qq2nN58o"
+      ]
     },
     {
       "step": "revoke freeze authority",
-      "sig": "5qB7MxqaRBznjxkoNm7HP1qABpzmQLyMPZVaJehqTf2QzTqLAMVguBtBdfMboNNU2YeZA6uHNdoY4zeE3x6tcKzB",
-      "cost": "0.000005 SOL"
-    },
-    {
-      "step": "create Raydium CPMM pool",
-      "sig": "3BpzDRYKN9PUtC1MzF5pQreJ1RVbnSkbj9SXUCgrYQzU662SigfCq19cq3nxB7PqbitoFqMtWLRLD5idfXBhV9Kn",
-      "cost": "3.19216172 SOL"
+      "sig": "45sxJKRShNpUfrJn8SvBGyBAH4ekr2BgHzG7GAhXG3Hn6XgFuqcb68AAmHLSZMitVxyJrQ7rmUGzFhDBcq1Sop1q",
+      "cost": "0.000005 SOL",
+      "sigs": [
+        "45sxJKRShNpUfrJn8SvBGyBAH4ekr2BgHzG7GAhXG3Hn6XgFuqcb68AAmHLSZMitVxyJrQ7rmUGzFhDBcq1Sop1q"
+      ]
     },
     {
       "step": "add liquidity 0.5 SOL",
-      "sig": "2w1EVAXAMZ3xBEyUzN7q6zr9HjSWDe8uwtZk6epZMkEjhUNkmiGEXspcESkzrk4mnmhN5sEGRrws2Yz5yZ7uT6Ko",
-      "cost": "0.495005 SOL"
+      "sig": "2wtWeeHyWtpgyPVbEtJjhtYyBU3J42yvnYMy1t3YxVXvQ76zYbkrDCce3k22VsBbAWgNhDmMUWaqNvfDs6hvwXNB",
+      "cost": "0.495005 SOL",
+      "sigs": [
+        "2wtWeeHyWtpgyPVbEtJjhtYyBU3J42yvnYMy1t3YxVXvQ76zYbkrDCce3k22VsBbAWgNhDmMUWaqNvfDs6hvwXNB"
+      ]
     },
     {
       "step": "remove 50% liquidity",
-      "sig": "LQNebtX5iXZxWaFEhoFzZxvDLMrpoxNNYR1hwEefqvDoWqTfH49PWacTYVh2xw52B9dksomevjAddswvXa23RtU",
-      "cost": "1.747494999 SOL"
+      "sig": "4tMi9XewDHmxF1zYyD2x15oPL2wG7xHoFmWAEdJ9GHF4QBi2xZxUMwpTvbqZWzbPzirMaZza16PV8eojYwKBLc6W",
+      "cost": "1.747494999 SOL",
+      "sigs": [
+        "4tMi9XewDHmxF1zYyD2x15oPL2wG7xHoFmWAEdJ9GHF4QBi2xZxUMwpTvbqZWzbPzirMaZza16PV8eojYwKBLc6W"
+      ]
     },
     {
       "step": "SELL ALL GPIG -> SOL",
-      "sig": "YW3DnS1CNHtqdotbzE5Yg5m9CV8bRGudEt7rBSgz67nid2BcV3pKCoA9fxPXyJNnvE3yqymqHLtiVucWsrLSN76",
-      "cost": "1.237632467 SOL"
+      "sig": "5XKjMUD2FZDx4gstX4oJ7ExKcx4Kg5K73917CHhh29bgSYuCX1MnZrvKZ6sJdzdbdgoZART5Hd3d7CrT5DTk4bpy",
+      "cost": "1.237632467 SOL",
+      "sigs": [
+        "5XKjMUD2FZDx4gstX4oJ7ExKcx4Kg5K73917CHhh29bgSYuCX1MnZrvKZ6sJdzdbdgoZART5Hd3d7CrT5DTk4bpy"
+      ]
     },
     {
       "step": "remove ALL liquidity",
-      "sig": "2P9ucwGi8EuRB9tFG8ouQGXqH416dFvmFHLJQYCA47o6GPkjiLTVWSQYjk6QRCocJrAdLq1rE7cNNmb1aBWSdWos",
-      "cost": "0.509857533 SOL"
+      "sig": "4KUwEBxSHn3B135YYCiSc5aCmYKQSRWiv95nnaFKeDYKjM83hCFV4Cr3a3z5SxLpgQp4b5qSWzjRmzKfeyZsLS4x",
+      "cost": "0.509857533 SOL",
+      "sigs": [
+        "4KUwEBxSHn3B135YYCiSc5aCmYKQSRWiv95nnaFKeDYKjM83hCFV4Cr3a3z5SxLpgQp4b5qSWzjRmzKfeyZsLS4x"
+      ]
     }
   ]
 }

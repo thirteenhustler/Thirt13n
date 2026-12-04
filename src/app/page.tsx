@@ -23,13 +23,13 @@ export default function Home() {
             <br />
             <span className="ol">Sign it yourself.</span>
           </h1>
-          <p>Launch an SPL token with real on-chain metadata, decide exactly which powers you keep, and run its liquidity — all from your own wallet, at network cost.</p>
+          <p>Launch an SPL token with real on-chain metadata, open a Raydium pool in the same flow, and keep every authority in your wallet — at network cost, no service fee.</p>
           <div className="hero-cta">
             <Link href="/launch" className="btn primary lg">
               Launch a token →
             </Link>
-            <Link href="/manage" className="btn ghost lg">
-              Manage my tokens
+            <Link href="/portfolio" className="btn ghost lg">
+              Open portfolio
             </Link>
           </div>
         </div>
@@ -58,7 +58,7 @@ export default function Home() {
             ["Connect", "Phantom, Solflare, Backpack or any Wallet-Standard wallet."],
             ["Describe", "Name, ticker, decimals, supply, logo, socials. Metadata goes to IPFS."],
             ["Mint", "Review the exact cost, sign once. Supply lands in your wallet."],
-            ["Pool", "Pair with SOL on Raydium, pick the fee tier, optionally burn LP."],
+            ["Pool", "Open a Raydium pool in the same launch flow, or later from Liquidity / Portfolio."],
           ].map(([t, d], i) => (
             <div key={t}>
               <span className="n">{String(i + 1).padStart(2, "0")}</span>

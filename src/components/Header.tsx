@@ -14,6 +14,7 @@ const NAV = [
   ["/launch", "Launch"],
   ["/manage", "Manage"],
   ["/liquidity", "Liquidity"],
+  ["/portfolio", "Portfolio"],
 ];
 
 export default function Header() {
@@ -56,7 +57,7 @@ export default function Header() {
         </Link>
         <nav className={`nav ${open ? "open" : ""}`}>
           {NAV.map(([h, l]) => (
-            <Link key={h} href={h} className={path === h ? "on" : ""}>
+            <Link key={h} href={h} className={path === h || (h !== "/" && path.startsWith(h)) ? "on" : ""}>
               {l}
             </Link>
           ))}

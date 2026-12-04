@@ -139,7 +139,31 @@ async function step(name: string, build: () => Promise<{ tx: any; extra?: Keypai
   const infoC = await T.fetchTokenInfo(c, mintC.publicKey);
   if (infoC.metadata?.updateAuthority !== other.toBase58() || infoC.mintAuthority !== other.toBase58()) throw new Error("C transfers failed");
 
-  const summary = { rpc: RPC, wallet: kp.publicKey.toBase58(), date: new Date().toISOString(), mints: { A: mintA.publicKey.toBase58(), B: mintB.publicKey.toBase58(), C: mintC.publicKey.toBase58() }, pools: { A: created.poolId.toBase58(), B: created2.poolId.toBase58() }, results };
+  // 8. Launch package: token D then pool (80% supply + 0.5 SOL) then burn LP — the same sequence the Launch form runs.
+  let mintD!: Keypair;
+  await step("create token D (launch package)", async () => {
+    const r = await T.buildCreateToken(c, kp.publicKey, {
+      name: "Packaged", symbol: "PKG", uri: "https://example.com/pkg.json", decimals: 6, supply: "1000000",
+      revokeMint: true, revokeFreeze: true, immutableMetadata: false,
+    });
+    mintD = r.mint;
+    return { tx: r.tx, extra: [r.mint] };
+  });
+  let createdD: any;
+  await step("create Raydium CPMM pool D/SOL (800,000 D + 0.5 SOL) [step 2 of launch flow]", async () => {
+    createdD = await R.buildCreatePool(c, kp.publicKey, { mint: mintD.publicKey, tokenAmount: "800000", solAmount: "0.5", tierIndex: tier.index });
+    return { tx: createdD.tx, extra: createdD.signers };
+  });
+  results[results.length - 1].pool = createdD.poolId.toBase58();
+  let posD = (await getPos(createdD.poolId))!;
+  if (!posD) throw new Error("launch-package pool position missing");
+  await step("burn all LP for token D [step 3 of launch flow]", async () => ({ tx: await R.buildBurnLp(c, kp.publicKey, posD, posD.lpBalance) }));
+  if (await getPos(createdD.poolId)) throw new Error("LP still held after launch-package burn");
+  const stillD = await R.tokenBalanceRaw(c, kp.publicKey, mintD.publicKey);
+  if (stillD.raw.isZero()) throw new Error("the 20% of D left in the wallet should still be there");
+  console.log("  launch package complete: mint", mintD.publicKey.toBase58(), "pool", createdD.poolId.toBase58(), "wallet leftover", R.fmtBn(stillD.raw, 6));
+
+  const summary = { rpc: RPC, wallet: kp.publicKey.toBase58(), date: new Date().toISOString(), mints: { A: mintA.publicKey.toBase58(), B: mintB.publicKey.toBase58(), C: mintC.publicKey.toBase58(), D: mintD.publicKey.toBase58() }, pools: { A: created.poolId.toBase58(), B: created2.poolId.toBase58(), D: createdD.poolId.toBase58() }, results };
   fs.mkdirSync("test-results", { recursive: true });
   const out = `test-results/e2e-${new URL(RPC).hostname.replace(/\W/g, "_")}.json`;
   fs.writeFileSync(out, JSON.stringify(summary, null, 2));

@@ -1,9 +1,10 @@
 # HANDOFF — THIRT13N launcher
 
-_Last update: 2026-12-04 (Europe/Paris)_
+_Last update: 2026-12-04, 07:30 Europe/Paris_
 
 ## State
-- App complete: Launch, Manage, Liquidity (Raydium CPMM), Home with live stats. Builds clean (`npm run build`).
+- App complete: Launch (optional auto-pool in the same flow), Manage, Liquidity (Raydium CPMM), Portfolio, Home with live stats. Neo UI (dark, cyan/violet, glass). Builds clean (`npm run build`).
+- Launch form: Liquidity section on by default (SOL amount, % or exact supply, live fee tier, optional burn LP). One review dialog with token + 0.15 SOL Raydium fee + rent + deposit, then 2 (or 3) signatures in sequence. If the pool tx fails, the mint is already on-chain and Liquidity opens prefilled (`/liquidity?mint=&sol=&tokens=&tier=`). Token + pool do not fit in a single transaction (size).
 - **All flows tested end-to-end** on a local validator running the **devnet** programs cloned (Metaplex Token Metadata, Raydium CPMM devnet `DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb` + its 10 fee configs + fee account). Public devnet could not be used directly: the devnet RPC faucet is closed (410) and faucet.solana.com needs a GitHub login.
   - Library E2E (`scripts/e2e.ts`) → `test-results/e2e-127_0_0_1.json` (signatures, estimated vs actual debit, mints, pools).
   - UI E2E with burner wallet (`scripts/ui-e2e.mjs`) → `test-results/ui-e2e.json` + screenshots `test-results/screens/`.

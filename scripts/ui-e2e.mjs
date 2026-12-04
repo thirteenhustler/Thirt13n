@@ -21,9 +21,10 @@ async function tx(page, name, { ack = false, shot } = {}) {
   await confirm.click();
   await page.waitForSelector('[data-testid="tx-done"], [data-testid="tx-error"]', { timeout: 90000 });
   if (await page.getByTestId("tx-error").count()) throw new Error(`${name}: ${await page.getByTestId("tx-error").textContent()}`);
-  const sig = (await dlg.locator(".mono.small.break").textContent()).trim();
-  sigs.push({ step: name, sig, cost });
-  log("✔", name, cost, sig.slice(0, 24) + "…");
+  const all = (await dlg.locator(".mono.small.break").allTextContents()).map((t) => t.trim()).filter(Boolean);
+  const sig = all.join(" | ");
+  sigs.push({ step: name, sig, cost, sigs: all });
+  log("✔", name, cost, (all[all.length - 1] || sig).slice(0, 48) + "…");
   await page.getByTestId("tx-close").click();
   await dlg.waitFor({ state: "detached" });
 }
@@ -49,7 +50,7 @@ try {
   await page.waitForTimeout(2500);
   log("wallet", await page.locator(".bal").textContent());
 
-  // launch
+  // launch + auto pool
   await page.getByRole("link", { name: "Launch", exact: true }).first().click();
   await page.getByTestId("name").fill("Golden Pigeon");
   await page.getByTestId("symbol").fill("GPIG");
@@ -58,12 +59,19 @@ try {
   await page.getByTestId("uri").fill("https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png");
   await page.getByTestId("revoke-mint").uncheck();
   await page.getByTestId("revoke-freeze").uncheck();
+  await page.getByTestId("liq-section").waitFor();
+  if (!(await page.getByTestId("liq-toggle").isChecked())) await page.getByTestId("liq-toggle").check();
+  await page.getByTestId("liq-sol").fill("3");
+  await page.getByTestId("liq-mode-pct").click();
+  await page.getByTestId("liq-pct").fill("50");
   await page.screenshot({ path: `${OUT}/02-launch-form.png`, fullPage: true });
   await page.getByTestId("launch-btn").click();
-  await tx(page, "launch token GPIG", { shot: "03-launch-review-dialog" });
+  await tx(page, "launch GPIG + Raydium pool (2 signatures)", { shot: "03-launch-review-dialog" });
   await page.getByTestId("launch-done").waitFor();
   const mint = (await page.getByTestId("mint-address").textContent()).trim();
-  log("mint", mint);
+  const pool = await page.getByTestId("pool-address").textContent().then((t) => t.trim()).catch(() => "");
+  log("mint", mint, "pool", pool);
+  if (!pool) throw new Error("expected pool address on success screen");
   await page.screenshot({ path: `${OUT}/04-launch-success.png` });
 
   // manage
@@ -84,41 +92,39 @@ try {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${OUT}/06-manage.png`, fullPage: true });
 
-  // liquidity
-  await page.getByRole("link", { name: "Liquidity", exact: true }).first().click();
-  await page.getByTestId("pool-token").waitFor();
-  await page.waitForTimeout(2500);
-  await page.getByTestId("pool-token").selectOption(mint);
-  await page.getByTestId("pool-token-amount").fill("500000000");
-  await page.getByTestId("pool-sol-amount").fill("3");
-  await page.waitForTimeout(1000);
-  await page.getByTestId("create-pool-btn").click();
-  await tx(page, "create Raydium CPMM pool", { shot: "07-create-pool-review" });
-  await page.getByTestId("position").waitFor({ timeout: 60000 });
-  await page.waitForTimeout(3000);
+  // portfolio: pool already exists from launch
+  await page.getByRole("link", { name: "Portfolio", exact: true }).first().click();
+  await page.getByTestId("folio-card").waitFor({ timeout: 60000 });
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: `${OUT}/07-portfolio.png`, fullPage: true });
+  const status = await page.getByTestId("lp-status").first().textContent();
+  log("lp status", status);
+  if (!/active/i.test(status || "")) throw new Error("expected active LP, got " + status);
+  await page.getByTestId("chart-placeholder").waitFor();
   await page.getByTestId("add-sol").fill("0.5");
   await page.waitForTimeout(1500);
   await page.getByTestId("add-btn").click();
   await tx(page, "add liquidity 0.5 SOL");
   await page.waitForTimeout(1500);
-  await page.getByTestId("remove-btn").click(); // 50 % default
+  await page.getByTestId("remove-btn").click();
   await tx(page, "remove 50% liquidity");
-  await page.waitForTimeout(2000);
-  await page.getByTestId("sell-token").selectOption(mint);
+  await page.waitForTimeout(3000);
   await page.getByTestId("sell-quote").waitFor({ timeout: 30000 });
-  await page.screenshot({ path: `${OUT}/08-liquidity-positions-sellall.png`, fullPage: true });
+  await page.screenshot({ path: `${OUT}/08-portfolio-actions-sellall.png`, fullPage: true });
   await page.getByTestId("sell-btn").click();
   await tx(page, "SELL ALL GPIG -> SOL", { ack: true, shot: "09-sell-all-review" });
   await page.waitForTimeout(2000);
   await page.getByTestId("remove-all-btn").click();
   await tx(page, "remove ALL liquidity");
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: `${OUT}/10-liquidity-after.png`, fullPage: true });
+  const status2 = await page.getByTestId("lp-status").first().textContent();
+  log("lp status after remove-all", status2);
+  await page.screenshot({ path: `${OUT}/10-portfolio-after.png`, fullPage: true });
 
   // mobile
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   const mp = await m.newPage();
-  for (const [p, n] of [["/", "11-home-mobile"], ["/launch", "12-launch-mobile"], ["/liquidity", "13-liquidity-mobile"], ["/manage", "14-manage-mobile"]]) {
+  for (const [p, n] of [["/", "11-home-mobile"], ["/launch", "12-launch-mobile"], ["/liquidity", "13-liquidity-mobile"], ["/manage", "14-manage-mobile"], ["/portfolio", "15-portfolio-mobile"]]) {
     await mp.goto(BASE + p);
     await mp.waitForTimeout(3000);
     await mp.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
@@ -126,9 +132,9 @@ try {
   await mp.goto(BASE + "/");
   await mp.locator(".burger").click();
   await mp.waitForTimeout(400);
-  await mp.screenshot({ path: `${OUT}/15-mobile-menu.png` });
+  await mp.screenshot({ path: `${OUT}/16-mobile-menu.png` });
   const fs = await import("fs");
-  fs.writeFileSync("test-results/ui-e2e.json", JSON.stringify({ base: BASE, date: new Date().toISOString(), mint, steps: sigs }, null, 2));
+  fs.writeFileSync("test-results/ui-e2e.json", JSON.stringify({ base: BASE, date: new Date().toISOString(), mint, pool, steps: sigs }, null, 2));
   log("UI E2E PASSED");
 } catch (e) {
   console.error("UI E2E FAILED:", e.message);

@@ -2,16 +2,17 @@
 
 Launch SPL tokens with Metaplex metadata, manage every authority afterwards, and run Raydium CPMM liquidity — from your own wallet, with **no service fee**. Every transaction is simulated first and the exact SOL leaving your wallet is shown before the wallet opens; nothing is signed silently, no hidden transfers, no deposit address.
 
-Stack: Next.js 15 (App Router) · @solana/web3.js · @solana/spl-token · Metaplex Token Metadata (umi) · Raydium SDK v2 (CPMM) · Solana wallet-adapter (Phantom, Solflare, Backpack + any Wallet-Standard wallet).
+Stack: Next.js 15 (App Router) · @solana/web3.js · @solana/spl-token · Metaplex Token Metadata (umi) · Raydium SDK v2 (CPMM) · Solana wallet-adapter (Phantom, Solflare, Backpack + any Wallet-Standard wallet). UI: dark neo / glassmorphism with cyan–violet accents (CSS only, no animation libraries).
 
 ## Features
 
 | Page | What it does |
 |---|---|
 | **Home** | Live network stats (SOL/USD, TPS, slot, epoch, tokens launched from this browser), features, real cost table |
-| **Launch** | Name, symbol, decimals (0–9), total supply, logo, description, website/X/Telegram/Discord → metadata JSON on IPFS (Pinata) **or** paste an existing metadata URI. Options: revoke mint, revoke freeze, immutable metadata. One transaction: create mint → mint full supply to your wallet → Metaplex metadata → optional revokes |
+| **Launch** | Name, symbol, decimals (0–9), total supply, logo, description, website/X/Telegram/Discord → metadata JSON on IPFS (Pinata) **or** paste an existing metadata URI. Options: revoke mint, revoke freeze, immutable metadata. Optional **Liquidity** section (on by default): SOL to deposit, % or exact amount of supply, live fee tier, optional burn-LP-after-create. Review shows token + 0.15 SOL Raydium fee + rent + deposit as a total, then your wallet signs the mint and the pool one after the other (a third signature if you burn LP). If the pool step fails, the token is already yours and Liquidity opens prefilled. |
 | **Manage** | Any token where your wallet is authority: mint more (to you or another wallet), burn, transfer/revoke mint authority, transfer/revoke freeze authority, freeze/thaw a holder, edit name/symbol/URI, transfer update authority, make metadata immutable |
-| **Liquidity** | Raydium CPMM: create token/SOL pool (pick fee tier), see LP positions (your share of SOL/token, pool share, price), add liquidity, remove 25/50/75 % or **Remove all**, **Burn LP** (lock forever), **Sell all** (whole wallet balance → SOL with slippage setting, quote + price impact shown) |
+| **Liquidity** | Raydium CPMM: create token/SOL pool (pick fee tier), see LP positions (your share of SOL/token, pool share, price), add liquidity, remove 25/50/75 % or **Remove all**, **Burn LP** (lock forever), **Sell all** (whole wallet balance → SOL with slippage setting, quote + price impact shown). Resumes a failed launch-pool step when opened with prefilled query params. |
+| **Portfolio** | Tokens you launched and pools whose LP you hold. Per token: name/symbol/logo, supply, decimals, initial liquidity, live price, market cap, 24h volume and % change (DexScreener on mainnet; on-chain reserves on devnet/local), current liquidity, LP status (active / withdrawn / burned). DexScreener chart embed on mainnet; on devnet/local a clear “chart available on mainnet” placeholder. Same add / remove / burn LP / Sell all actions as Liquidity, with the same review dialogs. |
 
 Irreversible actions (revokes, immutable, burn, burn LP, sells with price impact > 15 %) require an explicit "I understand" checkbox in the signing dialog.
 
