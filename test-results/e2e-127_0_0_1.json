@@ -1,0 +1,181 @@
+{
+  "rpc": "http://127.0.0.1:8899",
+  "wallet": "BwnUo2PLjKnaxSuzQemJ9BCHqy165KKVwuAVnMuRJid2",
+  "date": "2026-12-04T05:58:34.456Z",
+  "mints": {
+    "A": "GiocxLe7uN5B25VC8DujCwz8dskM8prU2ifPqKexsSK3",
+    "B": "5GjZuymsu3E6ffMQsqCwJED4r1ja7K3SoakEp3nn7fUJ",
+    "C": "6chYbBzfx5rkigG5EA824gLn7nWVqv48hzkKHH6MRcrD"
+  },
+  "pools": {
+    "A": "3ZFfQYA7u64M8ik1aBVcjoFyr5kiRjkg38ZrX22U41YM",
+    "B": "7nQjAAx6agXyDsn5fXqdFEcGADpHXPCFwqvV2etv6sAi"
+  },
+  "results": [
+    {
+      "step": "create token A (keep authorities)",
+      "sig": "5rKznKoy1pszKwF8g7rLv6g9XPTCY6iSqLtotqa29BUhD3hUbnGeZMDoHJdxzd1ZW9KGK68Bpiwrqg5K7RHgi6C1",
+      "estimatedDebitSol": "0.01862648",
+      "actualDebitSol": "0.01862648",
+      "networkFeeSol": "0.00001"
+    },
+    {
+      "step": "create token B (revoke mint+freeze, immutable metadata)",
+      "sig": "5G54WPZNDQDdSa5DEfBpT4ZL8VJWaT2xN5DjQW7wJPNQJQ2RiWhKgNDNpBuor8rbKUuzfRWSEnjiA1YkDivAPpEK",
+      "estimatedDebitSol": "0.01862648",
+      "actualDebitSol": "0.01862648",
+      "networkFeeSol": "0.00001"
+    },
+    {
+      "step": "mint additional 5,000,000 A",
+      "sig": "J4AqCzqmnTvanRPHHjapXvJvzwFcoDgsTQeUCdfwdTuneX5wQvJudZU2MDujge4gGXgC61XayijhjFdxkzS5fxp",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "burn 1,000,000 A",
+      "sig": "FwhGB186YBMgCpkGCKe8hQBRnKnkkptnB66Yo6dHbLexSoVLgjfjj1FUyz9tNYCWmLRh7s6xGMVn66KKhHwkgeL",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "mint 10 A to another wallet",
+      "sig": "4rKKsGeT9VDms1U1rqaHGZxDAGCYacjoxKM1ozom61YrHu51KgyVwyrZafeV997LspK5UcgpB7ZAGyVewpJRiRwV",
+      "estimatedDebitSol": "0.00204428",
+      "actualDebitSol": "0.00204428",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "freeze holder account",
+      "sig": "4Q3NKjVriJWJLvxms5TaA7AMyuigzZhXqcRuEjJAEL51MY1G3WBCrA7rqXMhT5cm5Wj98Zd2Q3rCMwVzCoj9RuFA",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "thaw holder account",
+      "sig": "33yzua4Hq4DQjdzxdMeBuG5DJEeaWYhQHZRu3cmpfCG6f4MCWnyxSUEu1J3badM5eLyXbP827PFiw4cZms6FPQuH",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "update metadata (name/uri)",
+      "sig": "5ErEbx9qBHq5Kv5uAZTZzo9Rc9GB5khXd8pLK8rt9W51KVyvuZbYJVepzG5ZumquHv7Dt1Cj9gCtC76ejfp3pjHp",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "create Raydium CPMM pool A/SOL (100,000,000 A + 2 SOL, 0.25% tier)",
+      "sig": "2emKnW6DWEw4G1uNnJMSxcGTXspzPzdFJjsjnxVQxkz7Qv6D6VzhZBdxWRpWUZEAADdeX7jf5S9oZiPWYT2xuL6F",
+      "estimatedDebitSol": "2.19216172",
+      "actualDebitSol": "2.19216172",
+      "networkFeeSol": "0.000005",
+      "pool": "3ZFfQYA7u64M8ik1aBVcjoFyr5kiRjkg38ZrX22U41YM",
+      "note": "debit includes 2 SOL deposited + 0.15 SOL Raydium create fee"
+    },
+    {
+      "step": "swap buy 0.1 SOL -> A",
+      "sig": "3b35NxREknFLwfQBQgja2BYvQCBEJycuYLjpqwhdE6dRcmqUVELm7hrC8EMmw9ZYr1yaQntLJnL61TEygUaHpC26",
+      "estimatedDebitSol": "0.100005",
+      "actualDebitSol": "0.100005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "add liquidity 0.5 SOL",
+      "sig": "3oTVgHNoxaF7KSHs9Xv6EQCs6C9v4Eu3x4CRbsUSMPNt37gkroCxUmWvTgswe9pEL3eqv74D8mBZZ5EwP6mJ6HYh",
+      "estimatedDebitSol": "0.495005",
+      "actualDebitSol": "0.495005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "remove 50% liquidity",
+      "sig": "5btWBZ7PkPh66bC6fRZSNnwxdJ2mSvXc8B1a5kbehCSKLFqMfX3jHjHb78SgBBNJKqnvdHWyuah6zi1LjnGiAFRB",
+      "estimatedDebitSol": "-1.297474999",
+      "actualDebitSol": "-1.297474999",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "burn 10% of LP (lock forever)",
+      "sig": "3XdTmCZMdvkZ32M9PSfqRprgKK6ohAfMuaT75ZnRNQrXz6pMSXDtZjivA2rkjUxQvLUK5w2VkC49VtK3nVgNgJs9",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "remove ALL remaining liquidity",
+      "sig": "4Q2BzCDg4LJUYoxAfM5smPXMddv3kiLxe1LPG5K2c53L7XtDPCgJ7ro6bfiG9m56UKgu6X8NY6nVhaXTsqzrFGJw",
+      "estimatedDebitSol": "-1.167727",
+      "actualDebitSol": "-1.167727",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "create Raydium CPMM pool B/SOL (1,000,000 B + 1 SOL)",
+      "sig": "EgqxPTkJ36Urgc7y8qTHiVJ1u7bWkU8193CWGiQgczR66T35cDaMNdmEBVUmkZhEWEzXb5EgPi5rxaR6PvbWXJr",
+      "estimatedDebitSol": "1.19216172",
+      "actualDebitSol": "1.19216172",
+      "networkFeeSol": "0.000005",
+      "pool": "7nQjAAx6agXyDsn5fXqdFEcGADpHXPCFwqvV2etv6sAi"
+    },
+    {
+      "step": "SELL ALL token B -> SOL",
+      "sig": "5kHUm3NQYsdeMDZoxbq7Ez5BsdXE6n84tzhpzvb4A9dtqX5poEa2CRpJdPyiw2iRFMPE1GXj4Fy5FtCJgvespY2N",
+      "estimatedDebitSol": "-0.952262303",
+      "actualDebitSol": "-0.952262303",
+      "networkFeeSol": "0.000005",
+      "expectedSol": "0.95215311"
+    },
+    {
+      "step": "remove all liquidity B pool",
+      "sig": "4XSBh3qiz6yTTMAV5L3RStQe4gRbRL4CjQicx3KQyPwYeGE9ah66WukfibF19aSfgqSYxFysnpYRnzLnytH2pdyW",
+      "estimatedDebitSol": "-0.047727696",
+      "actualDebitSol": "-0.047727696",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "make metadata immutable (afterwards)",
+      "sig": "4nRkqUzUvxbK4GtwiVx81G5eySQV2ZBvkFmSAohXjauapS9z28sYTqNoJ3ezHxT1f167kFfQEdEDmAxKxpLHrkvq",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "transfer freeze authority to another wallet",
+      "sig": "3eZHg6BRnYyE1GjBXAuzcBaYPThoYm8qRdtNLM55nWcTpNTSSHQ5TQR5B5ZzRGt7BPcDBG4y8wjNH5quvExGXaH8",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "revoke mint authority (afterwards)",
+      "sig": "umSCY4bsHabwHYEaWApzBUZbkTK1ENgWXjXJSR2cMSWV5sgR2CvcY1uL4QYwdf6LNUbtQB7WaGZkynGVZKWpzjL",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "create token C (minimal)",
+      "sig": "5caBkFkdo9YVm4x9EGDWoapaPtVH4fE67QnzWeYfhPt69NKCB6uAHi1UVhBMc5FejkziTBsgHX99eqpsxcSSaHAk",
+      "estimatedDebitSol": "0.01862648",
+      "actualDebitSol": "0.01862648",
+      "networkFeeSol": "0.00001"
+    },
+    {
+      "step": "transfer update authority (metadata) to another wallet",
+      "sig": "3mQgfMGhqRHUfC5xocDzZoMymq7GurJUuqP3jbofmMZ4T8CApveTjFkaWZj1TjZ4prJSG4wUA79esXLER1sRhd9i",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    },
+    {
+      "step": "transfer mint authority to another wallet",
+      "sig": "2rva8q1ELu1PfM9qnm2xc7zKYyUy4sT1PTg11giQFwubq6RUeGk3ydzq6BK5sSGaX1Azh3YWx6HqKXJyDAfeYFDx",
+      "estimatedDebitSol": "0.000005",
+      "actualDebitSol": "0.000005",
+      "networkFeeSol": "0.000005"
+    }
+  ]
+}
