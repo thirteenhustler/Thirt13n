@@ -60,7 +60,7 @@ function SellAll({ tokens, names, reload }: { tokens: { mint: string; amount: st
         `Price impact ≈ ${q.priceImpactPct.toFixed(2)}%`,
       ],
       irreversible: big ? `Price impact is ${q.priceImpactPct.toFixed(1)}%: the pool is too small for this amount and you will receive far less than the spot value. Consider selling in parts.` : undefined,
-      costNote: "Negative = SOL arriving in your wallet (net of the network fee).",
+      costNote: "Amount shown is net of the network fee.",
       build: async () => {
         // re-quote with the freshest pool state and the full balance at signing time
         const bal = await R.tokenBalanceRaw(connection, publicKey, pk);
@@ -129,7 +129,7 @@ function Position({ v, names, reload }: { v: R.PoolView; names: Record<string, s
     run({
       title: label,
       actions: [`Return ${f(lp, v.lpDecimals)} LP tokens to the pool`, `Receive ≈ ${f(v.shareSol.mul(lp).div(v.lpBalance), 9)} SOL + ${f(v.shareTokens.mul(lp).div(v.lpBalance), v.tokenDecimals)} ${sym} (1% slippage max)`],
-      costNote: "Negative = SOL arriving in your wallet.",
+      costNote: "Amount shown is net of the network fee.",
       build: async () => ({ tx: await R.buildWithdraw(connection, publicKey!, v.id, lp) }),
       onDone: reload,
     });
