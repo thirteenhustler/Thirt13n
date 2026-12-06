@@ -39,7 +39,7 @@ function Liquidity() {
   useEffect(() => {
     if (q.get("mint")) setResume(true);
     const pending = loadPendingPool();
-    if (pending && !q.get("mint")) {
+    if (pending && pending.provider !== "meteora" && !q.get("mint")) {
       setMint(pending.mint);
       setTokAmt(pending.tokenAmount);
       setSolAmt(pending.solAmount);

@@ -29,8 +29,9 @@ export function savePool(id: string) {
   localStorage.setItem(PKEY(), JSON.stringify(all.slice(0, 200)));
 }
 
-export type LpStatus = "active" | "withdrawn" | "burned";
+export type LpStatus = "active" | "withdrawn" | "burned" | "locked";
 export type PoolRecord = {
+  provider?: "meteora" | "raydium";
   id: string;
   mint: string;
   initialSol: string;
@@ -67,11 +68,10 @@ export type PendingPool = {
   symbol: string;
   solAmount: string;
   tokenAmount: string;
-  tierIndex: number;
-  burnLp: boolean;
   tokenSig: string;
   at: number;
-};
+} & ({ provider?: "raydium"; tierIndex: number; burnLp: boolean }
+  | { provider: "meteora"; feeBps: number; lockLiquidity: boolean });
 const PENDING = () => `t13-pending-pool-${NETWORK}`;
 export function loadPendingPool(): PendingPool | null {
   try {

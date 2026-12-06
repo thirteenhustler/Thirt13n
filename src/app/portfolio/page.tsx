@@ -41,6 +41,7 @@ type Card = {
 function statusLabel(s: Card["status"]): { text: string; cls: string } {
   if (s === "active") return { text: "LP active", cls: "ok" };
   if (s === "burned") return { text: "LP burned", cls: "bad" };
+  if (s === "locked") return { text: "Position locked", cls: "warn" };
   if (s === "withdrawn") return { text: "LP withdrawn", cls: "warn" };
   return { text: "no pool", cls: "" };
 }
@@ -175,6 +176,7 @@ export default function PortfolioPage() {
           const record = (pool && recByPool.get(pool.id.toBase58())) || recByMint.get(mint);
           let status: Card["status"] = "none";
           if (pool && !pool.lpBalance.isZero()) status = "active";
+          else if (record?.provider === "meteora") status = record.status;
           else if (record?.status === "burned") status = "burned";
           else if (record?.status === "withdrawn" || (pool && pool.lpBalance.isZero()) || (record && !pool)) status = "withdrawn";
           else if (record) status = record.status;

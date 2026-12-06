@@ -248,7 +248,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
                       <b data-testid="cost-total">{sol(flowReq.totalLamports, 9)} SOL</b>
                     </div>
                     {flowReq.costNote && <p className="hint">{flowReq.costNote}</p>}
-                    <p className="hint">Token creation is simulated exactly. Pool rent uses the last measured figure; the deposit and the 0.15 SOL Raydium fee are exact. No service fee.</p>
+                    <p className="hint">Pool creation costs are estimated here. Each transaction is simulated before signing.</p>
                   </div>
                 )}
                 {st.phase === "review" && !isFlow && est && (

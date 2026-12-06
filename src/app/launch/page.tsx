@@ -5,9 +5,9 @@ import { PublicKey } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useTx } from "@/components/TxRunner";
 import { buildCreateToken, buildCreateTokenWithMint, validateCreate, LIMITS, toRaw, fromRaw } from "@/lib/token";
-import * as R from "@/lib/raydium";
+import { buildMeteoraPool, POOL_OVERHEAD_ESTIMATE, SWAP_FEES_BPS } from "@/lib/meteora";
 import { estimateCost, LAMPORTS } from "@/lib/tx";
-import { saveLaunch, savePool, savePoolRecord, savePendingPool, clearPendingPool, loadPendingPool, liquidityResumeHref, updatePoolRecord } from "@/lib/history";
+import { saveLaunch, savePoolRecord, savePendingPool, clearPendingPool, loadPendingPool, liquidityResumeHref, type PendingPool } from "@/lib/history";
 import { explorerUrl, IS_MAINNET } from "@/lib/config";
 
 type Form = {
@@ -27,13 +27,10 @@ type Done = {
   sig: string;
   poolId?: string;
   poolSig?: string;
-  burnSig?: string;
+  symbol: string;
+  locked?: boolean;
   pendingPool?: boolean;
   poolError?: string;
-  solAmount?: string;
-  tokenAmount?: string;
-  tierIndex?: number;
-  burnLp?: boolean;
 };
 
 function depositRaw(supply: string, decimals: number, mode: "pct" | "amt", pct: string, amount: string): bigint {
@@ -63,9 +60,8 @@ export default function LaunchPage() {
   const [liqMode, setLiqMode] = useState<"pct" | "amt">("pct");
   const [liqPct, setLiqPct] = useState("80");
   const [liqAmt, setLiqAmt] = useState("");
-  const [tiers, setTiers] = useState<R.FeeTier[]>([]);
-  const [tierIndex, setTierIndex] = useState<number | null>(null);
-  const [burnLp, setBurnLp] = useState(false);
+  const [feeBps, setFeeBps] = useState(SWAP_FEES_BPS[0]);
+  const [lockLiquidity, setLockLiquidity] = useState(false);
   const [pending, setPending] = useState<ReturnType<typeof loadPendingPool>>(null);
 
   useEffect(() => {
@@ -80,12 +76,6 @@ export default function LaunchPage() {
     setLogoUrl(u);
     return () => URL.revokeObjectURL(u);
   }, [logo]);
-  useEffect(() => {
-    R.fetchFeeTiers(connection).then((t) => {
-      setTiers(t);
-      setTierIndex((cur) => cur ?? (t.find((x) => x.feePct === 0.25) || t[0])?.index ?? null);
-    }).catch(() => {});
-  }, [connection]);
   useEffect(() => { setPending(loadPendingPool()); }, [done]);
 
   const set = (k: keyof Form) => (e: any) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
@@ -94,13 +84,16 @@ export default function LaunchPage() {
     revokeMint: f.revokeMint, revokeFreeze: f.revokeFreeze, immutableMetadata: f.immutable,
   }), [f]);
   const v = validateCreate(params);
-  const selTier = tiers.find((t) => t.index === tierIndex);
+  const feePct = feeBps / 100;
 
   let depDisplay = "—";
   let depError = "";
   let depRaw = 0n;
+  let depositLamports = 0;
   if (liqOn) {
     try {
+      depositLamports = Number(toRaw(liqSol || "0", 9));
+      if (!Number.isSafeInteger(depositLamports) || depositLamports <= 0) throw new Error("Enter a positive SOL deposit");
       depRaw = depositRaw(f.supply || "0", Number(f.decimals), liqMode, liqPct, liqAmt);
       depDisplay = fromRaw(depRaw, Number(f.decimals));
       const total = toRaw(f.supply || "0", Number(f.decimals));
@@ -110,17 +103,14 @@ export default function LaunchPage() {
       depError = e.message;
     }
   }
-  const solNum = Number(String(liqSol).replace(/,/g, ""));
-  const liqValid = !liqOn || (!depError && solNum > 0 && !!selTier);
+  const solNum = depositLamports / LAMPORTS;
+  const liqValid = !liqOn || (!depError && solNum > 0);
   const openPrice = liqOn && solNum > 0 && depRaw > 0n
     ? solNum / (Number(depRaw) / 10 ** Number(f.decimals))
     : 0;
 
   const tokenCostEst = 0.01862648 * LAMPORTS;
-  const poolOverhead = (selTier ? selTier.createFeeSol * LAMPORTS : 0.15 * LAMPORTS) + R.CPMM_CREATE_OVERHEAD_LAMPORTS;
-  const depositLamports = liqOn && solNum > 0 ? Math.round(solNum * LAMPORTS) : 0;
-  const burnLamports = liqOn && burnLp ? 5000 : 0;
-  const previewTotal = tokenCostEst + (liqOn ? poolOverhead + depositLamports + burnLamports : 0);
+  const previewTotal = tokenCostEst + (liqOn ? POOL_OVERHEAD_ESTIMATE + depositLamports : 0);
 
   const uploadMetadata = async (): Promise<string> => {
     const fd = new FormData();
@@ -131,6 +121,35 @@ export default function LaunchPage() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Upload failed");
     return j.uri;
+  };
+
+  function poolStep(plan: Extract<PendingPool, { provider: "meteora" }>) {
+    let poolId = "";
+    return {
+      build: async () => {
+        const pool = await buildMeteoraPool(connection, publicKey!, { ...plan, mint: new PublicKey(plan.mint) });
+        poolId = pool.poolId.toBase58();
+        return pool;
+      },
+      finish: (sig: string) => {
+        savePoolRecord({ provider: "meteora", id: poolId, mint: plan.mint, initialSol: plan.solAmount,
+          initialTokens: plan.tokenAmount, feePct: plan.feeBps / 100, status: plan.lockLiquidity ? "locked" : "active", at: Date.now() });
+        clearPendingPool(plan.mint);
+        setDone({ mint: plan.mint, symbol: plan.symbol, sig: plan.tokenSig, poolId, poolSig: sig, locked: plan.lockLiquidity });
+      },
+    };
+  }
+
+  const resumePool = () => {
+    if (pending?.provider !== "meteora") return;
+    const step = poolStep(pending);
+    run({
+      title: "Resume Meteora DAMM v2 pool",
+      actions: [`Deposit ${pending.tokenAmount} ${pending.symbol} + ${pending.solAmount} SOL at a ${pending.feeBps / 100}% swap fee`],
+      irreversible: pending.lockLiquidity ? "Your initial liquidity will be permanently locked." : undefined,
+      build: step.build,
+      onDone: step.finish,
+    });
   };
 
   const launch = async () => {
@@ -159,7 +178,7 @@ export default function LaunchPage() {
       p.immutableMetadata ? "Make metadata immutable" : "Keep metadata editable (you remain update authority)",
     ];
     const irrevParts = [p.revokeMint && "mint authority", p.revokeFreeze && "freeze authority", p.immutableMetadata && "metadata update authority"].filter(Boolean) as string[];
-    if (liqOn && burnLp) irrevParts.push("LP tokens (liquidity locked forever)");
+    if (liqOn && lockLiquidity) irrevParts.push("the ability to withdraw the initial liquidity");
 
     if (!liqOn) {
       setBusy("");
@@ -176,7 +195,7 @@ export default function LaunchPage() {
         },
         onDone: (sig) => {
           saveLaunch({ mint: mintAddr, name: p.name, symbol: p.symbol, sig, at: Date.now() });
-          setDone({ mint: mintAddr, sig });
+          setDone({ mint: mintAddr, symbol: p.symbol, sig });
         },
       });
       return;
@@ -198,37 +217,30 @@ export default function LaunchPage() {
     setBusy("");
 
     const tokenAmount = fromRaw(depRaw, p.decimals);
-    const poolFeeLamports = Math.round((selTier?.createFeeSol ?? 0.15) * LAMPORTS);
     const costLines = [
       { label: "Create token (simulated)", lamports: tokenCost },
-      { label: "Raydium pool-creation fee", lamports: poolFeeLamports },
-      { label: "Pool rent & network fee", lamports: R.CPMM_CREATE_OVERHEAD_LAMPORTS, estimated: true },
-      { label: `SOL deposited in the pool`, lamports: depositLamports },
-      ...(burnLp ? [{ label: "Burn LP (network fee)", lamports: 5000, estimated: true }] : []),
+      { label: "Meteora pool accounts & network fee", lamports: POOL_OVERHEAD_ESTIMATE, estimated: true },
+      { label: "SOL deposited in the pool", lamports: depositLamports },
     ];
     const totalLamports = costLines.reduce((a, l) => a + l.lamports, 0);
-    const flow: { mint: string; poolId: string; lpMint: string; tokenSig: string; poolSig?: string; burnSig?: string } = {
-      mint: mintKp.publicKey.toBase58(),
-      poolId: "",
-      lpMint: "",
-      tokenSig: "",
+    const plan: Extract<PendingPool, { provider: "meteora" }> = {
+      provider: "meteora", mint: mintKp.publicKey.toBase58(), name: p.name, symbol: p.symbol,
+      tokenAmount, solAmount: liqSol, feeBps, lockLiquidity, tokenSig: "", at: Date.now(),
     };
-
-    const recovery = { href: "/liquidity", label: "Resume on Liquidity →" };
+    const pool = poolStep(plan);
     runFlow({
       title: `Launch ${p.symbol} + pool`,
       actions: [
         ...tokenActs,
-        `Open a ${p.symbol}/SOL Raydium CPMM pool at a ${selTier!.feePct}% swap fee`,
+        `Open a ${p.symbol}/SOL Meteora DAMM v2 pool at a ${feePct}% swap fee`,
         `Deposit ${tokenAmount} ${p.symbol} (${liqMode === "pct" ? `${liqPct}% of supply` : "fixed amount"}) + ${liqSol} SOL`,
         openPrice ? `Opening price ≈ ${openPrice.toPrecision(4)} SOL per ${p.symbol}` : "",
-        `Pay Raydium's ${selTier!.createFeeSol} SOL pool-creation fee (non-refundable)`,
-        burnLp ? "Burn the LP tokens immediately — liquidity locked forever (third signature)" : "Keep the LP tokens (withdrawable later)",
+        lockLiquidity ? "Permanently lock the initial liquidity" : "Receive a withdrawable Meteora position NFT",
       ].filter(Boolean),
       irreversible: irrevParts.length
         ? `You are permanently giving up the ${irrevParts.join(", ")}. Nobody — including you — will ever be able to get them back.`
         : undefined,
-      costNote: `Includes the ${liqSol} SOL you deposit (withdrawable later unless you burn LP). Token + pool cannot fit in one transaction, so your wallet will prompt ${burnLp ? "three" : "two"} times in a row.`,
+      costNote: `Includes your ${liqSol} SOL deposit. Your wallet confirms the mint and pool separately.`,
       costLines,
       totalLamports,
       steps: [
@@ -237,86 +249,27 @@ export default function LaunchPage() {
           label: `Create ${p.symbol}`,
           build: async () => {
             const r = await buildCreateTokenWithMint(connection, publicKey!, p, mintKp);
-            flow.mint = r.mint.publicKey.toBase58();
             return { tx: r.tx, signers: [r.mint] };
           },
         },
         {
           id: "pool",
-          label: "Create Raydium pool",
-          build: async () => {
-            const r = await R.buildCreatePool(connection, publicKey!, {
-              mint: new PublicKey(flow.mint),
-              tokenAmount,
-              solAmount: String(liqSol),
-              tierIndex: selTier!.index,
-            });
-            flow.poolId = r.poolId.toBase58();
-            flow.lpMint = r.lpMint.toBase58();
-            return { tx: r.tx, signers: r.signers };
-          },
+          label: "Create Meteora DAMM v2 pool",
+          build: pool.build,
         },
-        ...(burnLp
-          ? [{
-              id: "burn",
-              label: "Burn LP tokens",
-              build: async () => {
-                const pos = (await R.listPositions(connection, publicKey!, [flow.poolId])).find((x) => x.id.toBase58() === flow.poolId);
-                if (!pos) throw new Error("Pool is created but the LP position was not found. You can burn LP from the Liquidity or Portfolio page.");
-                return { tx: await R.buildBurnLp(connection, publicKey!, pos, pos.lpBalance) };
-              },
-            }]
-          : []),
       ],
-      recovery,
-      onStepDone: async (id, sig) => {
+      recovery: { href: "/launch", label: "Resume Meteora pool →" },
+      onStepDone: (id, sig) => {
         if (id === "token") {
-          flow.tokenSig = sig;
-          saveLaunch({ mint: flow.mint, name: p.name, symbol: p.symbol, sig, at: Date.now() });
-          const pending = {
-            mint: flow.mint, name: p.name, symbol: p.symbol,
-            solAmount: String(liqSol), tokenAmount, tierIndex: selTier!.index, burnLp, tokenSig: sig, at: Date.now(),
-          };
-          savePendingPool(pending);
-          recovery.href = liquidityResumeHref(pending);
-        }
-        if (id === "pool") {
-          flow.poolSig = sig;
-          savePool(flow.poolId);
-          savePoolRecord({
-            id: flow.poolId, mint: flow.mint, initialSol: String(liqSol), initialTokens: tokenAmount,
-            lpMint: flow.lpMint, feePct: selTier!.feePct, status: "active", at: Date.now(),
-          });
-          clearPendingPool(flow.mint);
-        }
-        if (id === "burn") {
-          flow.burnSig = sig;
-          updatePoolRecord(flow.poolId, { status: "burned" });
-        }
+          plan.tokenSig = sig;
+          saveLaunch({ mint: plan.mint, name: p.name, symbol: p.symbol, sig, at: plan.at });
+          savePendingPool(plan);
+        } else if (id === "pool") pool.finish(sig);
       },
-      onDone: () => {
-        setDone({
-          mint: flow.mint, sig: flow.tokenSig, poolId: flow.poolId, poolSig: flow.poolSig, burnSig: flow.burnSig,
-          solAmount: String(liqSol), tokenAmount,
-        });
-      },
-      onPartialFail: (finished, failedId, error) => {
-        const tokenDone = finished.find((s) => s.id === "token");
-        if (!tokenDone) return;
-        const rec = {
-          mint: flow.mint, name: p.name, symbol: p.symbol,
-          solAmount: String(liqSol), tokenAmount, tierIndex: selTier!.index, burnLp, tokenSig: tokenDone.sig, at: Date.now(),
-        };
-        savePendingPool(rec);
-        setDone({
-          ...rec,
-          mint: flow.mint,
-          sig: tokenDone.sig,
-          poolId: flow.poolId || undefined,
-          poolSig: flow.poolSig,
-          pendingPool: failedId !== "token",
-          poolError: error,
-        });
+      onPartialFail: (_finished, failedId, error) => {
+        if (failedId === "pool" && plan.tokenSig) {
+          setDone({ mint: plan.mint, symbol: p.symbol, sig: plan.tokenSig, pendingPool: true, poolError: error });
+        }
       },
     });
   };
@@ -330,7 +283,7 @@ export default function LaunchPage() {
     setLiqMode("pct");
     setLiqPct("80");
     setLiqAmt("");
-    setBurnLp(false);
+    setLockLiquidity(false);
   };
 
   if (done)
@@ -338,14 +291,14 @@ export default function LaunchPage() {
       <div className="card" style={{ maxWidth: 640, margin: "40px auto" }} data-testid="launch-done">
         <span className="kicker"><i /> {done.pendingPool ? "Token is live" : "Live on-chain"}</span>
         <h2 style={{ fontSize: "1.8rem", margin: "12px 0 6px" }}>
-          {params.symbol} is minted{done.poolId && !done.pendingPool ? done.burnSig ? " · pool locked" : " · pool live" : ""} {done.pendingPool ? "" : "🎉"}
+          {done.symbol} is minted{done.poolId && !done.pendingPool ? done.locked ? " · pool locked" : " · pool live" : ""} {done.pendingPool ? "" : "🎉"}
         </h2>
         {done.pendingPool ? (
-          <p className="sub" data-testid="launch-partial">The token landed in your wallet, but the pool step did not finish{done.poolError ? `: ${done.poolError}` : "."} Resume on the Liquidity page — amounts are prefilled.</p>
+          <p className="sub" data-testid="launch-partial">The token landed in your wallet, but the pool step did not finish{done.poolError ? `: ${done.poolError}` : "."} Resume below with your original deposit and swap fee.</p>
         ) : (
           <p className="sub">
             {done.poolId
-              ? `The supply is in your wallet and a Raydium ${params.symbol}/SOL pool is open${done.burnSig ? ", with LP burned (locked forever)" : ""}.`
+              ? `Your Meteora DAMM v2 ${done.symbol}/SOL pool is open${done.locked ? ", with initial liquidity permanently locked" : ""}.`
               : "The full supply is in your wallet. Next: open a pool or adjust authorities."}
           </p>
         )}
@@ -356,7 +309,7 @@ export default function LaunchPage() {
         </ul>
         <div className="inline">
           {done.pendingPool && (
-            <Link className="btn primary" href={liquidityResumeHref(done as any)} data-testid="resume-pool-link">Resume pool →</Link>
+            <button className="btn primary" onClick={resumePool} disabled={!pending} data-testid="resume-pool-link">Resume Meteora pool →</button>
           )}
           {!done.pendingPool && done.poolId && (
             <Link className="btn primary" href="/portfolio">Open portfolio →</Link>
@@ -375,13 +328,15 @@ export default function LaunchPage() {
     <>
       <div className="page-head">
         <h1>Launch a token</h1>
-        <p>Mint to your wallet, optionally open a Raydium pool in the same flow, and review the exact cost before any signature.</p>
+        <p>Mint to your wallet, optionally open a Meteora DAMM v2 pool in the same flow, and review the exact cost before any signature.</p>
       </div>
       {pending && (
         <div className="note warn resume-banner" data-testid="pending-banner">
           <b>Unfinished pool for {pending.symbol}</b>
           <p>Token <span className="mono">{pending.mint.slice(0, 8)}…</span> is already minted. The pool was not created.</p>
-          <Link className="btn tiny primary" href={liquidityResumeHref(pending)}>Resume on Liquidity →</Link>
+          {pending.provider === "meteora" ? (
+            <button className="btn tiny primary" onClick={resumePool}>Resume Meteora pool →</button>
+          ) : <Link className="btn tiny primary" href={liquidityResumeHref(pending)}>Resume on Liquidity →</Link>}
         </div>
       )}
       <div className="two-col">
@@ -473,7 +428,7 @@ export default function LaunchPage() {
             <div className="pos-head" style={{ marginBottom: 8 }}>
               <div>
                 <h2 style={{ margin: 0 }}>Liquidity</h2>
-                <p className="sub" style={{ margin: "6px 0 0" }}>Optional, on by default. Opens a Raydium CPMM token/SOL pool right after the mint, as a second signature.</p>
+                <p className="sub" style={{ margin: "6px 0 0" }}>Optional, on by default. Opens a Meteora DAMM v2 token/SOL pool right after the mint, as a second signature.</p>
               </div>
               <label className="check" style={{ margin: 0 }}>
                 <input type="checkbox" checked={liqOn} onChange={(e) => setLiqOn(e.target.checked)} data-testid="liq-toggle" />
@@ -507,16 +462,16 @@ export default function LaunchPage() {
                   {depError && f.supply && <p className="err">{depError}</p>}
                 </div>
                 <div className="field">
-                  <label>Swap fee tier</label>
-                  <select className="input" value={tierIndex ?? ""} onChange={(e) => setTierIndex(Number(e.target.value))} data-testid="liq-tier">
-                    {tiers.map((t) => <option key={t.index} value={t.index}>{t.feePct}% (config #{t.index})</option>)}
+                  <label htmlFor="launch-fee">Swap fee tier</label>
+                  <select id="launch-fee" className="input" value={feeBps} onChange={(e) => setFeeBps(Number(e.target.value))} data-testid="liq-tier">
+                    {SWAP_FEES_BPS.map((bps) => <option key={bps} value={bps}>{bps / 100}%</option>)}
                   </select>
                 </div>
-                <label className={`opt ${burnLp ? "on" : ""}`}>
-                  <input type="checkbox" checked={burnLp} onChange={(e) => setBurnLp(e.target.checked)} data-testid="liq-burn" />
+                <label className={`opt ${lockLiquidity ? "on" : ""}`}>
+                  <input type="checkbox" checked={lockLiquidity} onChange={(e) => setLockLiquidity(e.target.checked)} data-testid="liq-burn" />
                   <div>
-                    <b>Burn LP after creation</b>
-                    <span>Locks the initial liquidity forever (a third signature). You can still sell tokens that remain in your wallet. This cannot be undone.</span>
+                    <b>Permanently lock liquidity</b>
+                    <span>Locks the initial liquidity in the pool creation transaction. You can still sell tokens that remain in your wallet. This cannot be undone.</span>
                   </div>
                 </label>
               </>
@@ -542,16 +497,16 @@ export default function LaunchPage() {
             {liqOn && (
               <>
                 <li><span>Pool deposit</span><b className="mono">{depError ? "—" : depDisplay} + {liqSol || "—"} SOL</b></li>
-                <li><span>Fee tier</span><b className="mono">{selTier ? `${selTier.feePct}%` : "—"}</b></li>
-                <li><span>LP</span><b>{burnLp ? <span className="tag bad">burn after create</span> : <span className="tag ok">withdrawable</span>}</b></li>
+                <li><span>Fee tier</span><b className="mono">{feePct}%</b></li>
+                <li><span>LP</span><b>{lockLiquidity ? <span className="tag bad">lock at creation</span> : <span className="tag ok">withdrawable</span>}</b></li>
               </>
             )}
             <li><span>Create token</span><b className="mono">≈ 0.0186 SOL</b></li>
-            {liqOn && <li><span>Create pool</span><b className="mono">≈ 0.192 SOL</b></li>}
+            {liqOn && <li><span>Create pool</span><b className="mono">≈ {(POOL_OVERHEAD_ESTIMATE / LAMPORTS).toFixed(4)} SOL</b></li>}
             {liqOn && <li><span>SOL deposited</span><b className="mono">{solNum > 0 ? solNum : "—"} SOL</b></li>}
             <li><span>Est. total</span><b className="mono" data-testid="preview-total">{(previewTotal / LAMPORTS).toFixed(4)} SOL</b></li>
             <li><span>Service fee</span><b className="mono">0</b></li>
-            <li><span>Signatures</span><b className="mono">{liqOn ? (burnLp ? "3" : "2") : "1"}</b></li>
+            <li><span>Signatures</span><b className="mono">{liqOn ? "2" : "1"}</b></li>
           </ul>
           {IS_MAINNET && <p className="note warn" style={{ marginTop: 0 }}>You are on <b>mainnet</b>: this costs real SOL.</p>}
           {err && <p className="err" data-testid="launch-error">{err}</p>}
