@@ -12,6 +12,7 @@ const WalletMultiButton = dynamic(() => import("@solana/wallet-adapter-react-ui"
 const NAV = [
   ["/", "Home"],
   ["/launch", "Launch"],
+  ["/farm", "Ferme"],
   ["/manage", "Manage"],
   ["/liquidity", "Liquidity"],
   ["/portfolio", "Portfolio"],
