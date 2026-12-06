@@ -6,7 +6,7 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useTx } from "@/components/TxRunner";
 import { buildCreateToken, buildCreateTokenWithMint, validateCreate, LIMITS, toRaw, fromRaw, type CloneSource } from "@/lib/token";
 import { useMetaImage } from "@/components/useMetaImage";
-import { buildMeteoraPool, POOL_OVERHEAD_ESTIMATE, SWAP_FEES_BPS } from "@/lib/meteora";
+import { buildLaunchBuy, buildMeteoraPool, minimumLaunchBuy, POOL_OVERHEAD_ESTIMATE, SWAP_FEES_BPS } from "@/lib/meteora";
 import { estimateCost, LAMPORTS } from "@/lib/tx";
 import { saveLaunch, savePoolRecord, savePendingPool, clearPendingPool, loadPendingPool, liquidityResumeHref, type PendingPool } from "@/lib/history";
 import { explorerUrl, IS_MAINNET } from "@/lib/config";
@@ -32,6 +32,8 @@ type Done = {
   locked?: boolean;
   pendingPool?: boolean;
   poolError?: string;
+  buySig?: string;
+  buyError?: string;
 };
 
 function depositRaw(supply: string, decimals: number, mode: "pct" | "amt", pct: string, amount: string): bigint {
@@ -67,6 +69,7 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
   const [liqAmt, setLiqAmt] = useState("");
   const [feeBps, setFeeBps] = useState(SWAP_FEES_BPS[0]);
   const [lockLiquidity, setLockLiquidity] = useState(false);
+  const [devBuy, setDevBuy] = useState("");
   const [pending, setPending] = useState<ReturnType<typeof loadPendingPool>>(null);
 
   useEffect(() => {
@@ -96,6 +99,8 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
   let depError = "";
   let depRaw = 0n;
   let depositLamports = 0;
+  let buyLamports = 0n;
+  let minTokens = 0n;
   if (liqOn) {
     try {
       depositLamports = Number(toRaw(liqSol || "0", 9));
@@ -105,6 +110,14 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
       const total = toRaw(f.supply || "0", Number(f.decimals));
       if (depRaw <= 0n) depError = "Deposit must be greater than 0";
       else if (depRaw > total) depError = "Deposit cannot exceed total supply";
+      if (devBuy.trim()) {
+        buyLamports = toRaw(devBuy, 9);
+        if (buyLamports > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Dev buy exceeds the supported SOL amount");
+        if (buyLamports > 0n) {
+          minTokens = minimumLaunchBuy(depRaw, BigInt(depositLamports), buyLamports, feeBps);
+          if (!minTokens) throw new Error("Dev buy is too small for this pool");
+        }
+      }
     } catch (e: any) {
       depError = e.message;
     }
@@ -116,7 +129,8 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
     : 0;
 
   const tokenCostEst = 0.01862648 * LAMPORTS;
-  const previewTotal = tokenCostEst + (liqOn ? POOL_OVERHEAD_ESTIMATE + depositLamports : 0);
+  const buyDebit = buyLamports > 0n ? Number(buyLamports) + 5000 : 0;
+  const previewTotal = tokenCostEst + (liqOn ? POOL_OVERHEAD_ESTIMATE + depositLamports + buyDebit : 0);
 
   const uploadMetadata = async (): Promise<string> => {
     const fd = new FormData();
@@ -137,6 +151,7 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
         poolId = pool.poolId.toBase58();
         return pool;
       },
+      getId: () => new PublicKey(poolId),
       finish: (sig: string) => {
         savePoolRecord({ provider: "meteora", id: poolId, mint: plan.mint, initialSol: plan.solAmount,
           initialTokens: plan.tokenAmount, feePct: plan.feeBps / 100, status: plan.lockLiquidity ? "locked" : "active", at: Date.now() });
@@ -227,6 +242,7 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
       { label: "Create token (simulated)", lamports: tokenCost },
       { label: "Meteora pool accounts & network fee", lamports: POOL_OVERHEAD_ESTIMATE, estimated: true },
       { label: "SOL deposited in the pool", lamports: depositLamports },
+      ...(buyDebit ? [{ label: "Dev buy and network fee", lamports: buyDebit, estimated: true }] : []),
     ];
     const totalLamports = costLines.reduce((a, l) => a + l.lamports, 0);
     const plan: Extract<PendingPool, { provider: "meteora" }> = {
@@ -234,6 +250,7 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
       tokenAmount, solAmount: liqSol, feeBps, lockLiquidity, tokenSig: "", at: Date.now(),
     };
     const pool = poolStep(plan);
+    const recovery = { href: "/launch", label: "Resume Meteora pool →" };
     runFlow({
       title: `Launch ${p.symbol} + pool`,
       actions: [
@@ -242,6 +259,7 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
         `Deposit ${tokenAmount} ${p.symbol} (${liqMode === "pct" ? `${liqPct}% of supply` : "fixed amount"}) + ${liqSol} SOL`,
         openPrice ? `Opening price ≈ ${openPrice.toPrecision(4)} SOL per ${p.symbol}` : "",
         lockLiquidity ? "Permanently lock the initial liquidity" : "Receive a withdrawable Meteora position NFT",
+        buyDebit ? `Buy with ${devBuy} SOL from your connected wallet. Minimum received: ${fromRaw(minTokens, p.decimals)} ${p.symbol}.` : "",
       ].filter(Boolean),
       irreversible: irrevParts.length
         ? `You are permanently giving up the ${irrevParts.join(", ")}. Nobody — including you — will ever be able to get them back.`
@@ -263,19 +281,26 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
           label: "Create Meteora DAMM v2 pool",
           build: pool.build,
         },
+        ...(buyDebit ? [{ id: "buy", label: "Dev buy from connected wallet",
+          build: () => buildLaunchBuy(connection, publicKey!, pool.getId(), mintKp.publicKey, buyLamports, minTokens) }] : []),
       ],
-      recovery: { href: "/launch", label: "Resume Meteora pool →" },
+      recovery,
       onStepDone: (id, sig) => {
         if (id === "token") {
           plan.tokenSig = sig;
           saveLaunch({ mint: plan.mint, name: p.name, symbol: p.symbol, sig, at: plan.at });
           savePendingPool(plan);
-        } else if (id === "pool") pool.finish(sig);
+        } else if (id === "pool") {
+          pool.finish(sig);
+          recovery.href = `/liquidity?mint=${plan.mint}`;
+          recovery.label = "View confirmed pool →";
+        } else if (id === "buy") setDone(d => d && ({ ...d, buySig: sig }));
       },
       onPartialFail: (_finished, failedId, error) => {
         if (failedId === "pool" && plan.tokenSig) {
           setDone({ mint: plan.mint, symbol: p.symbol, sig: plan.tokenSig, pendingPool: true, poolError: error });
         }
+        if (failedId === "buy") setDone(d => d && ({ ...d, buyError: error }));
       },
     });
   };
@@ -291,6 +316,7 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
     setLiqPct("80");
     setLiqAmt("");
     setLockLiquidity(false);
+    setDevBuy("");
   };
 
   if (done)
@@ -313,13 +339,15 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
           <li><span>Mint address</span><b className="mono small" data-testid="mint-address">{done.mint}</b></li>
           <li><span>Mint signature</span><b className="mono small">{done.sig.slice(0, 20)}…</b></li>
           {done.poolId && <li><span>Pool</span><b className="mono small" data-testid="pool-address">{done.poolId}</b></li>}
+          {done.buySig && <li><span>Dev buy</span><a href={explorerUrl("tx", done.buySig)}>Confirmed ↗</a></li>}
         </ul>
+        {done.buyError && <p className="err">Dev buy did not confirm: {done.buyError}</p>}
         <div className="inline">
           {done.pendingPool && (
             <button className="btn primary" onClick={resumePool} disabled={!pending} data-testid="resume-pool-link">Resume Meteora pool →</button>
           )}
           {!done.pendingPool && done.poolId && (
-            <Link className="btn primary" href="/portfolio">Open portfolio →</Link>
+            <Link className="btn primary" href={`/liquidity?mint=${done.mint}`}>Manage liquidity →</Link>
           )}
           {!done.pendingPool && !done.poolId && (
             <Link className="btn primary" href={`/liquidity?mint=${done.mint}`}>Create a pool →</Link>
@@ -477,6 +505,9 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
                     {SWAP_FEES_BPS.map((bps) => <option key={bps} value={bps}>{bps / 100}%</option>)}
                   </select>
                 </div>
+                <label className="field">Dev buy (SOL, optional)
+                  <input className="input mono" inputMode="decimal" placeholder="0" value={devBuy} onChange={e => setDevBuy(e.target.value)} />
+                </label>
                 <label className={`opt ${lockLiquidity ? "on" : ""}`}>
                   <input type="checkbox" checked={lockLiquidity} onChange={(e) => setLockLiquidity(e.target.checked)} data-testid="liq-burn" />
                   <div>
@@ -516,7 +547,8 @@ export default function LaunchForm({ source }: { source?: CloneSource }) {
             {liqOn && <li><span>SOL deposited</span><b className="mono">{solNum > 0 ? solNum : "—"} SOL</b></li>}
             <li><span>Est. total</span><b className="mono" data-testid="preview-total">{(previewTotal / LAMPORTS).toFixed(4)} SOL</b></li>
             <li><span>Service fee</span><b className="mono">0</b></li>
-            <li><span>Signatures</span><b className="mono">{liqOn ? "2" : "1"}</b></li>
+            {buyDebit > 0 && <li><span>Dev buy</span><b className="mono">{devBuy} SOL</b></li>}
+            <li><span>Signatures</span><b className="mono">{liqOn ? (buyDebit ? "3" : "2") : "1"}</b></li>
           </ul>
           {IS_MAINNET && <p className="note warn" style={{ marginTop: 0 }}>You are on <b>mainnet</b>: this costs real SOL.</p>}
           {err && <p className="err" data-testid="launch-error">{err}</p>}

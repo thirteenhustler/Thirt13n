@@ -9,6 +9,8 @@ import * as T from "@/lib/token";
 import * as R from "@/lib/raydium";
 import { loadLaunches, loadPools, savePool, savePoolRecord, loadPendingPool, clearPendingPool } from "@/lib/history";
 import { NETWORK } from "@/lib/config";
+import Link from "next/link";
+import MeteoraLiquidity from "./MeteoraLiquidity";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const f = R.fmtBn;
@@ -218,6 +220,19 @@ function Liquidity() {
   );
 }
 
+function LiquidityRouter() {
+  const q = useSearchParams();
+  // Previously saved Raydium recovery links carry a tier index.
+  const legacy = q.get("provider") === "raydium" || q.has("tier");
+  return <>
+    <nav className="seg" aria-label="Pool protocol">
+      <Link className={legacy ? "" : "on"} href="/liquidity" aria-current={legacy ? undefined : "page"}>Meteora DAMM v2</Link>
+      <Link className={legacy ? "on" : ""} href="/liquidity?provider=raydium" aria-current={legacy ? "page" : undefined}>Raydium CPMM</Link>
+    </nav>
+    {legacy ? <Liquidity /> : <MeteoraLiquidity key={q.get("mint") || ""} initialMint={q.get("mint") || ""} />}
+  </>;
+}
+
 export default function Page() {
-  return <Suspense><Liquidity /></Suspense>;
+  return <Suspense><LiquidityRouter /></Suspense>;
 }

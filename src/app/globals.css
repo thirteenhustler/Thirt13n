@@ -141,8 +141,8 @@ textarea.input { min-height: 90px; resize: vertical; }
 .drop .thumb { width: 72px; height: 72px; border-radius: 16px; background: var(--card2); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; color: var(--muted); font-size: 1.6rem; }
 .drop .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: rgba(6, 5, 14, .6); border: 1px solid var(--line); margin-bottom: 14px; }
-.seg button { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: .86rem; }
-.seg button.on { background: rgba(62, 240, 255, .1); color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(62, 240, 255, .3); }
+.seg button, .seg a { border: 0; background: none; color: var(--muted); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: .86rem; }
+.seg button.on, .seg a.on { background: rgba(62, 240, 255, .1); color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(62, 240, 255, .3); }
 
 .sum { list-style: none; padding: 0; margin: 0 0 16px; }
 .sum li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }

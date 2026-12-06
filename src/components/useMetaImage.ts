@@ -22,7 +22,10 @@ export function useMetaImage(uri?: string | null) {
     fetch(url, { signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer" }).then(async r => {
       if (!r.ok) return;
       const json = await r.json();
-      const image = typeof json?.image === "string" && json.image ? mediaUrl(json.image, r.url) : "";
+      const file = Array.isArray(json?.properties?.files)
+        ? json.properties.files.find((f: { type?: string; uri?: string }) => f?.type?.startsWith("image/") && f.uri) : undefined;
+      const src = json?.image || file?.uri;
+      const image = typeof src === "string" && src ? mediaUrl(src, r.url) : "";
       if (image && !controller.signal.aborted) {
         cache.set(uri, image);
         setLoaded({ uri, image });
