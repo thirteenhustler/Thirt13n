@@ -2,6 +2,9 @@ import {
   AuthorityType,
   MINT_SIZE,
   TOKEN_PROGRAM_ID,
+  TOKEN_2022_PROGRAM_ID,
+  getTokenMetadata,
+  unpackMint,
   createAssociatedTokenAccountIdempotentInstruction,
   createBurnCheckedInstruction,
   createFreezeAccountInstruction,
@@ -22,6 +25,7 @@ import {
   findMetadataPda,
   safeFetchMetadata,
   mplTokenMetadata,
+  type DataV2Args,
 } from "@metaplex-foundation/mpl-token-metadata";
 import { toWeb3JsInstruction, fromWeb3JsPublicKey } from "@metaplex-foundation/umi-web3js-adapters";
 import { buildTx } from "./tx";
@@ -69,7 +73,41 @@ export type CreateTokenParams = {
   revokeMint: boolean;
   revokeFreeze: boolean;
   immutableMetadata: boolean;
+  sourceData?: Pick<DataV2Args, "sellerFeeBasisPoints" | "creators" | "collection" | "uses">;
 };
+
+export type CloneSource = Pick<CreateTokenParams, "name" | "symbol" | "uri" | "supply" | "decimals" | "sourceData"> & { mint: string };
+
+export async function readCloneSource(connection: Connection, mint: PublicKey): Promise<CloneSource> {
+  const account = await connection.getAccountInfo(mint, "confirmed");
+  if (!account || !(account.owner.equals(TOKEN_PROGRAM_ID) || account.owner.equals(TOKEN_2022_PROGRAM_ID))) {
+    throw new Error("Token mint not found on this network.");
+  }
+  const state = unpackMint(mint, account, account.owner);
+  const base = { mint: mint.toBase58(), decimals: state.decimals, supply: fromRaw(state.supply, state.decimals) };
+  const umi = umiFor(connection);
+  const meta = await safeFetchMetadata(umi, findMetadataPda(umi, { mint: fromWeb3JsPublicKey(mint) }));
+  if (meta) {
+    const clean = (s: string) => s.replace(/\0/g, "").trim();
+    return {
+      ...base, name: clean(meta.name), symbol: clean(meta.symbol), uri: clean(meta.uri),
+      sourceData: {
+        sellerFeeBasisPoints: meta.sellerFeeBasisPoints,
+        creators: meta.creators.__option === "Some" ? meta.creators.value.map(c => ({ ...c, verified: false })) : null,
+        collection: meta.collection.__option === "Some" ? { key: meta.collection.value.key, verified: false } : null,
+        uses: meta.uses,
+      },
+    };
+  }
+  if (account.owner.equals(TOKEN_2022_PROGRAM_ID)) {
+    const metadata = await getTokenMetadata(connection, mint, "confirmed");
+    if (metadata) {
+      if (metadata.additionalMetadata.length) throw new Error("This Token-2022 mint has custom on-chain fields that a Metaplex launch cannot preserve.");
+      return { ...base, name: metadata.name, symbol: metadata.symbol, uri: metadata.uri };
+    }
+  }
+  throw new Error("This mint has no supported token metadata.");
+}
 
 export const LIMITS = { name: 32, symbol: 10, uri: 200 };
 
@@ -143,6 +181,7 @@ export async function buildCreateTokenWithMint(
           creators: none(),
           collection: none(),
           uses: none(),
+          ...p.sourceData,
         },
         isMutable: !p.immutableMetadata,
         collectionDetails: none(),

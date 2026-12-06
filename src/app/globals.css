@@ -191,6 +191,9 @@ textarea.input { min-height: 90px; resize: vertical; }
 .hero h1 .ol { -webkit-text-stroke: 1.4px rgba(238, 244, 255, .85); color: transparent; }
 .hero p { color: var(--muted); font-size: 1.08rem; line-height: 1.6; max-width: 540px; margin: 0 0 26px; }
 .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.clone-token { margin: 24px 0 0; }
+.clone-input { display: flex; flex-wrap: wrap; gap: 8px; }
+.clone-input input { flex: 1 1 220px; min-width: 0; }
 .kicker { display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: .78rem; color: var(--cyan); letter-spacing: .12em; text-transform: uppercase; }
 .kicker i { width: 8px; height: 8px; background: var(--cyan); border-radius: 2px; transform: rotate(45deg); box-shadow: 0 0 10px var(--glow-c); }
 .terminal { background: rgba(6, 5, 14, .72); border: 1px solid rgba(62, 240, 255, .2); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(155, 123, 255, .08), 0 0 30px rgba(62, 240, 255, .06); backdrop-filter: blur(12px); }

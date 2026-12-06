@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Form from "next/form";
 import LiveStats from "@/components/LiveStats";
 
 const FEATURES = [
@@ -32,6 +33,13 @@ export default function Home() {
               Open portfolio
             </Link>
           </div>
+          <Form action="/launch" id="clone-token" className="field clone-token">
+            <label htmlFor="clone-mint">Clone token metadata</label>
+            <div className="clone-input">
+              <input id="clone-mint" className="input mono" name="clone" placeholder="Solana mint address (CA)" required autoComplete="off" spellCheck={false} />
+              <button className="btn" type="submit">Clone token →</button>
+            </div>
+          </Form>
         </div>
         <LiveStats />
       </section>
